@@ -1,6 +1,16 @@
-import { Controller, Post, Body, BadRequestException } from '@nestjs/common';
-import { DocService } from './doc.service';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  NotFoundException,
+  Post,
+  Res,
+} from '@nestjs/common';
 import { ApiExtraModels, ApiResponse, ApiTags } from '@nestjs/swagger';
+import type { Response } from 'express';
+import * as fs from 'fs';
+import { DocService } from './doc.service';
+
 import {
   AwardDto,
   GenerateDocDto,
@@ -19,7 +29,7 @@ export class DocController {
     status: 201,
     description: 'File gen successfully.',
   })
-  async generateDocFile(@Body() body: GenerateDocDto) {
+  async generateDocFile(@Body() body: GenerateDocDto, @Res() res: Response) {
     const validTypes: MyType[] = [MyType.AWARD, MyType.LEAVE];
 
     if (!validTypes.includes(body.type)) {
@@ -31,6 +41,11 @@ export class DocController {
     }
 
     const filePath = await this.docService.generateDoc(body);
-    return { filePath };
+    // return { filePath };
+    if (!fs.existsSync(filePath)) {
+      throw new NotFoundException('File not found');
+    }
+
+    return res.download(filePath);
   }
 }
